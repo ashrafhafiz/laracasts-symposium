@@ -1,3 +1,43 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this app is
+
+Symposium is a Laravel app for tracking conference talk submissions (a CFP tracker): a speaker submits `Talk`s (title, type, length, abstract, notes for organizers) against `Conference`s (dates, location, CFP open/close window). It started from the Laravel Breeze (Blade) starter kit, so the auth scaffolding (`app/Http/Controllers/Auth`, `resources/views/auth`, `routes/auth.php`) is stock Breeze — the actual domain code is `Talk`, `Conference`, and their supporting pieces.
+
+The domain layer is early-stage and partially wired:
+- `TalkController` has working `index`/`create`/`store` actions wired as explicit routes (not `Route::resource`) in `routes/web.php`, all behind `auth`; `show`/`edit`/`update`/`destroy` are still empty stubs. Talks are created via `Auth::user()->talks()->create($validated)`, scoping them to the logged-in user. `resources/views/talks/template.blade.php` is a shared form partial included by `create.blade.php` (and presumably `edit.blade.php` once it exists).
+- `ConferenceController` is fully empty and has no routes at all yet.
+
+When implementing new resource actions, check whether routes/views need to be added alongside the controller logic — this codebase adds routes one-by-one as actions are implemented rather than declaring `Route::resource` upfront.
+
+## Commands
+
+Common Composer scripts (see `composer.json`):
+- `composer run dev` — runs the PHP server, queue listener, and Vite dev server concurrently (this is the normal way to run the app locally).
+- `composer run test` — clears config cache then runs `php artisan test`.
+
+Frontend (see `package.json`):
+- `npm run dev` — Vite dev server.
+- `npm run build` — production asset build.
+- `npm run format` — Prettier over `resources/` (configured with `prettier-plugin-blade` and `prettier-plugin-tailwindcss`; see `.prettierrc`).
+
+Testing:
+- `php artisan test --compact` — run the full suite.
+- `php artisan test --compact --filter=testName` — run a single test.
+- Feature tests use `RefreshDatabase` (wired globally onto the `Feature` suite in `tests/Pest.php`) against an in-memory SQLite DB (see `phpunit.xml`).
+
+PHP formatting: `vendor/bin/pint --dirty --format agent` (see Pint rules below — must be run after any PHP changes).
+
+## Architecture notes
+
+- Auth is Laravel Breeze (Blade + Alpine.js + Tailwind v3), not Livewire or Inertia — session-based, controller/Blade-view pattern throughout.
+- Models use `protected $guarded = ['id']` rather than `$fillable` — follow this convention for new models rather than switching styles.
+- `Talk` belongs to `User` via a relation named `auther()` (note the existing typo — match it if referencing this relation until it's deliberately renamed).
+- Enums (e.g. `App\Enums\TalkType`, backing `Talk::$type` as a plain `string` column, not a native enum cast) use `UPPER_CASE` case names (`LIGHTNING`, `STANDARD`, `KEYNOTE`), which doesn't match the `TitleCase` convention mandated in the `php rules` section below — follow `TitleCase` for any new enum rather than copying this one's style.
+- `barryvdh/laravel-ide-helper` regenerates `_ide_helper_models.php` and IDE meta on `post-autoload-dump`/`post-update-cmd` — this file is generated, don't hand-edit it.
+
 <laravel-boost-guidelines>
 === foundation rules ===
 
@@ -12,6 +52,7 @@ This application is a Laravel application and its main Laravel ecosystems packag
 - php - 8.5
 - laravel/framework (LARAVEL) - v13
 - laravel/prompts (PROMPTS) - v0
+- laravel/socialite (SOCIALITE) - v5
 - laravel/boost (BOOST) - v2
 - laravel/breeze (BREEZE) - v2
 - laravel/mcp (MCP) - v0
@@ -20,6 +61,7 @@ This application is a Laravel application and its main Laravel ecosystems packag
 - pestphp/pest (PEST) - v5
 - phpunit/phpunit (PHPUNIT) - v13
 - alpinejs (ALPINEJS) - v3
+- prettier (PRETTIER) - v3
 - tailwindcss (TAILWINDCSS) - v3
 
 ## Skills Activation
@@ -98,7 +140,7 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - Always use curly braces for control structures, even for single-line bodies.
 - Use PHP 8 constructor property promotion: `public function __construct(public GitHub $github) { }`. Do not leave empty zero-parameter `__construct()` methods unless the constructor is private.
 - Use explicit return type declarations and type hints for all method parameters: `function isAccessible(User $user, ?string $path = null): bool`
-- Use TitleCase for Enum keys: `FavoritePerson`, `BestLake`, `Monthly`.
+- Follow existing application Enum naming conventions.
 - Prefer PHPDoc blocks over inline comments. Only add inline comments for exceptionally complex logic.
 - Use array shape type definitions in PHPDoc blocks.
 

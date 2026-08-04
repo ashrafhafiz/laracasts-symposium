@@ -1,0 +1,32 @@
+<?php
+
+namespace Database\Factories;
+
+use App\Enums\TalkType;
+use App\Models\Talk;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Factories\Factory;
+
+/**
+ * @extends Factory<Talk>
+ */
+class TalkFactory extends Factory
+{
+    /**
+     * Define the model's default state.
+     *
+     * @return array<string, mixed>
+     */
+    public function definition(): array
+    {
+        return [
+            'user_id' => User::factory(),
+            'title' => fake()->sentence(5),
+            'type' => fake()->randomElement(TalkType::cases())->value,
+            'length' => fake()->numberBetween(10, 60),
+            'abstract' => fake()->paragraph(),
+            'organizer_notes' => fake()->paragraph(),
+
+        ];
+    }
+}

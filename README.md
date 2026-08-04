@@ -130,3 +130,11 @@ jobs:
                   commit_message: Apply formatting changes
                   branch: ${{ github.head_ref }}
 ```
+
+## Notes:
+
+### Get detailed help for an artisan command
+
+```bash
+php artisan help make:model
+```
